@@ -648,7 +648,7 @@ function openCheckout() {
     : '';
 
   $('#checkoutContent').innerHTML = `
-    <div class="demo-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
+    <div class="checkout-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
       <strong>Official PayPal Invoice Checkout</strong> — Submit your shipping details below and our billing team will email an official PayPal payment invoice from <strong>${billingEmail}</strong> within 24 hours.
     </div>
     <form id="checkoutForm" class="checkout-grid">
