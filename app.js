@@ -534,7 +534,7 @@ function renderWishlist() {
   body.querySelectorAll('[data-wish-del]').forEach((b) => b.addEventListener('click', () => toggleWishlist(b.dataset.wishDel)));
 }
 
-// Express Checkout
+// Order Request & Official PayPal Invoice Checkout
 function openCheckout() {
   const totals = getCartTotals();
   if (!state.cart.length) {
@@ -543,18 +543,20 @@ function openCheckout() {
   }
 
   $('#checkoutContent').innerHTML = `
-    <div class="demo-notice">Demo checkout for <strong>aurvel.art</strong> — no real payment is processed. Submit to preview the order confirmation flow.</div>
+    <div class="demo-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
+      <strong>Direct PayPal Invoice Checkout</strong> — Submit your shipping details below and our team will email an official PayPal / Card payment invoice from <strong>support@aurvel.art</strong> within 24 hours. No card details are collected on this page.
+    </div>
     <form id="checkoutForm" class="checkout-grid">
       <div>
         <h3 class="form-section-title">Shipping Address (US &amp; Europe)</h3>
         <div class="form-grid">
           <div class="form-field">
             <label>Full Name</label>
-            <input type="text" required value="Alex Morgan" />
+            <input type="text" required placeholder="Alex Morgan" />
           </div>
           <div class="form-field">
-            <label>Email</label>
-            <input type="email" required value="alex@aurvel.art" />
+            <label>Email (for Invoice &amp; Tracking)</label>
+            <input type="email" required placeholder="you@domain.com" />
           </div>
           <div class="form-field full">
             <label>Country / Region</label>
@@ -570,31 +572,22 @@ function openCheckout() {
           </div>
           <div class="form-field full">
             <label>Street Address</label>
-            <input type="text" required value="412 Harbor Wharf Rd" />
+            <input type="text" required placeholder="Street address, apartment or suite" />
           </div>
           <div class="form-field">
             <label>City</label>
-            <input type="text" required value="Portland, ME" />
+            <input type="text" required placeholder="City / State" />
           </div>
           <div class="form-field">
             <label>Postal / ZIP Code</label>
-            <input type="text" required value="04101" />
+            <input type="text" required placeholder="Postal / ZIP Code" />
           </div>
-        </div>
-
-        <h3 class="form-section-title">Payment Details (Demo)</h3>
-        <div class="form-grid">
           <div class="form-field full">
-            <label>Card Number</label>
-            <input type="text" class="mono" required value="4242 •••• •••• 4242" />
-          </div>
-          <div class="form-field">
-            <label>Expiry</label>
-            <input type="text" class="mono" required value="08 / 29" />
-          </div>
-          <div class="form-field">
-            <label>CVC</label>
-            <input type="text" class="mono" required value="842" />
+            <label>Preferred Payment Method</label>
+            <select>
+              <option>Official PayPal Invoice (PayPal Balance / Visa / Mastercard)</option>
+              <option>Bank Wire / SEPA Transfer (EU Orders)</option>
+            </select>
           </div>
         </div>
       </div>
@@ -631,7 +624,7 @@ function openCheckout() {
             <span>Total (${state.currency})</span>
             <span class="mono">${fmtPrice(totals.total)}</span>
           </div>
-          <button class="btn btn-primary" style="width:100%;" type="submit">Place Demo Order — ${fmtPrice(totals.total)}</button>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Request Invoice — ${fmtPrice(totals.total)}</button>
         </div>
       </div>
     </form>
@@ -651,9 +644,9 @@ function openCheckout() {
         <div class="success-check" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
         </div>
-        <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">Order Confirmed</h3>
-        <p class="mono" style="font-size:0.88rem;color:var(--ink-muted);margin-bottom:14px;">Order #${orderNum} · ${paidAmount} (${state.currency})</p>
-        <p style="font-size:0.94rem;color:var(--ink-secondary);margin-bottom:26px;">Thank you for ordering from <strong>aurvel.art</strong>. Your confirmation receipt is sent from support@aurvel.art.</p>
+        <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">Invoice Request Received</h3>
+        <p class="mono" style="font-size:0.88rem;color:var(--ink-muted);margin-bottom:14px;">Reference #${orderNum} · ${paidAmount} (${state.currency})</p>
+        <p style="font-size:0.94rem;color:var(--ink-secondary);margin-bottom:26px;">Thank you for ordering from <strong>aurvel.art</strong>. Our team will send your official PayPal payment invoice and shipping confirmation from <strong>support@aurvel.art</strong> within 24 hours.</p>
         <button id="orderDoneBtn" class="btn btn-navy" type="button">Continue Shopping</button>
       </div>
     `;
