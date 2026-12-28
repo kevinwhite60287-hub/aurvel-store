@@ -16,7 +16,8 @@ const state = {
   promoCode: localStorage.getItem('aurvel_promo') || '',
   activePdpId: null,
   activeVariantIdx: 0,
-  activeAddonIds: []
+  activeAddonIds: [],
+  activeCustomNote: ''
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -56,6 +57,7 @@ function showToast(msg) {
 function syncCurrencyUI() {
   $('#currencySelect').value = state.currency;
   $('#utilThreshold').textContent = fmtWhole(STORE_CONFIG.freeShippingThresholdUSD);
+  renderCustomBuildTiers();
   renderProducts();
   renderRigs();
   renderCart();
@@ -63,6 +65,26 @@ function syncCurrencyUI() {
   if (state.activePdpId && $('#pdpModal').classList.contains('open')) {
     renderPdp(state.activePdpId, state.activeVariantIdx);
   }
+}
+
+function renderCustomBuildTiers() {
+  const sel = $('#cbTier');
+  if (!sel || typeof CUSTOM_BUILD_TIERS === 'undefined') return;
+  const prev = sel.value;
+  sel.innerHTML = CUSTOM_BUILD_TIERS.map((tier) => {
+    const baseName = tier.label.replace(/\s*\(\$\d+\)/, '');
+    return `<option value="${tier.id}">${baseName} — ${fmtPrice(tier.price)}</option>`;
+  }).join('');
+  if (prev) sel.value = prev;
+  updateCustomSubmitLabel();
+}
+
+function updateCustomSubmitLabel() {
+  const sel = $('#cbTier');
+  const btn = $('#cbSubmitBtn');
+  if (!sel || !btn || typeof CUSTOM_BUILD_TIERS === 'undefined') return;
+  const tier = CUSTOM_BUILD_TIERS.find((t) => t.id === sel.value) || CUSTOM_BUILD_TIERS[0];
+  btn.textContent = `Add Custom Build to Bag — ${fmtPrice(tier.price)}`;
 }
 
 // Filtering & Sorting
@@ -244,6 +266,7 @@ function openPdp(productId) {
   state.activePdpId = productId;
   state.activeVariantIdx = 0;
   state.activeAddonIds = [];
+  state.activeCustomNote = '';
   renderPdp(productId, 0);
   openModal('pdpModal');
 }
@@ -308,6 +331,11 @@ function renderPdp(productId, variantIdx) {
           </div>
         </div>
 
+        <div class="variant-section">
+          <span class="variant-label">3. Custom Request / Rigging Notes (Optional)</span>
+          <textarea id="pdpCustomNote" class="custom-note-input" placeholder="Optional: custom rod length, left/right retrieve, braided line lb, or special request...">${state.activeCustomNote}</textarea>
+        </div>
+
         <div class="pdp-actions">
           <button id="pdpAddBtn" class="btn btn-navy" type="button">Add to Bag — ${fmtPrice(unitPrice)}</button>
           <button id="pdpBuyBtn" class="btn btn-primary" type="button">Buy Now</button>
@@ -354,29 +382,37 @@ function renderPdp(productId, variantIdx) {
     });
   });
 
+  const noteEl = $('#pdpCustomNote');
+  if (noteEl) {
+    noteEl.addEventListener('input', () => {
+      state.activeCustomNote = noteEl.value;
+    });
+  }
+
   $('#pdpAddBtn').addEventListener('click', () => {
-    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds]);
+    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds], state.activeCustomNote.trim());
     closeAllOverlays();
     openDrawer('cartDrawer');
   });
 
   $('#pdpBuyBtn').addEventListener('click', () => {
-    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds]);
+    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds], state.activeCustomNote.trim());
     closeAllOverlays();
     openCheckout();
   });
 }
 
 // Cart Management
-function addToCart(productId, variantIdx = 0, qty = 1, addonIds = []) {
+function addToCart(productId, variantIdx = 0, qty = 1, addonIds = [], customNote = '') {
   const p = PRODUCTS.find((item) => item.id === productId);
   if (!p) return;
   const variant = p.variants[variantIdx] || p.variants[0];
   const addons = RIGGING_ADDONS.filter((a) => addonIds.includes(a.id));
   const addonsTotal = addons.reduce((s, a) => s + a.price, 0);
   const addonSummary = addons.length ? ` + ${addons.map((a) => a.label.split(' ')[0] + ' ' + (a.label.split(' ')[1] || '')).join(', ')}` : '';
+  const noteSuffix = customNote ? ` · Note: ${customNote.slice(0, 60)}` : '';
   const sortedIds = [...addonIds].sort().join(',');
-  const key = `${productId}__${variant.label}__${sortedIds}`;
+  const key = `${productId}__${variant.label}__${sortedIds}__${customNote.slice(0, 40)}`;
   const existing = state.cart.find((item) => item.key === key);
   if (existing) {
     existing.qty += qty;
@@ -384,9 +420,32 @@ function addToCart(productId, variantIdx = 0, qty = 1, addonIds = []) {
     state.cart.push({
       key,
       productId,
-      variantLabel: `${variant.label}${addonSummary}`,
+      customTitle: null,
+      customImage: null,
+      variantLabel: `${variant.label}${addonSummary}${noteSuffix}`,
       unitPrice: p.price + variant.priceDelta + addonsTotal,
       qty
+    });
+  }
+  persist();
+  renderCart();
+}
+
+function addCustomBuildToCart(type, water, tier, notes) {
+  const cleanNotes = (notes || '').trim();
+  const key = `custom__${tier.id}__${type}__${water}__${cleanNotes.slice(0, 40)}`;
+  const existing = state.cart.find((item) => item.key === key);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    state.cart.push({
+      key,
+      productId: null,
+      customTitle: `AURVEL Custom Build — ${type}`,
+      customImage: 'assets/editorial-deck.jpg',
+      variantLabel: `${water}${cleanNotes ? ` · Spec: ${cleanNotes.slice(0, 70)}` : ' · Standard Custom Spec'}`,
+      unitPrice: tier.price,
+      qty: 1
     });
   }
   persist();
@@ -441,13 +500,16 @@ function renderCart() {
   }
 
   $('#cartBody').innerHTML = state.cart.map((item) => {
-    const p = PRODUCTS.find((x) => x.id === item.productId);
-    if (!p) return '';
+    const p = item.productId ? PRODUCTS.find((x) => x.id === item.productId) : null;
+    const itemName = p ? p.name : item.customTitle;
+    const itemImg = p ? p.image : (item.customImage || 'assets/editorial-deck.jpg');
+    const whiteBgClass = p && p.whiteBg ? 'img-white-bg' : '';
+    if (!itemName) return '';
     return `
       <div class="cart-item">
-        <img src="${p.image}" alt="${p.name}" class="${p.whiteBg ? 'img-white-bg' : ''}" />
+        <img src="${itemImg}" alt="${itemName}" class="${whiteBgClass}" />
         <div>
-          <div class="cart-item-title">${p.name}</div>
+          <div class="cart-item-title">${itemName}</div>
           <div class="cart-item-variant">${item.variantLabel}</div>
           <div class="cart-item-row">
             <div class="qty-stepper">
@@ -640,10 +702,11 @@ function openCheckout() {
           <h3 class="form-section-title">Order Summary</h3>
           <div style="display:grid;gap:12px;margin-bottom:18px;">
             ${state.cart.map((item) => {
-              const p = PRODUCTS.find((x) => x.id === item.productId);
+              const p = item.productId ? PRODUCTS.find((x) => x.id === item.productId) : null;
+              const name = p ? p.name : item.customTitle;
               return `
                 <div style="display:flex;justify-content:space-between;gap:12px;font-size:0.86rem;">
-                  <span>${p.name} <span class="mono" style="color:var(--ink-muted);">×${item.qty}</span></span>
+                  <span>${name} <span class="mono" style="color:var(--ink-muted);">×${item.qty}</span></span>
                   <span class="mono">${fmtPrice(item.unitPrice * item.qty)}</span>
                 </div>
               `;
@@ -804,6 +867,24 @@ function init() {
     $('#newsletterEmail').value = '';
     showToast('Welcome to Aurvel! Use code AURVEL10 at checkout for 10% off.');
   });
+
+  const cbTierEl = $('#cbTier');
+  if (cbTierEl) {
+    cbTierEl.addEventListener('change', updateCustomSubmitLabel);
+  }
+  const cbFormEl = $('#customBuildForm');
+  if (cbFormEl) {
+    cbFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = $('#cbType').value;
+      const water = $('#cbWater').value;
+      const tier = CUSTOM_BUILD_TIERS.find((t) => t.id === $('#cbTier').value) || CUSTOM_BUILD_TIERS[0];
+      const notes = $('#cbNotes').value;
+      addCustomBuildToCart(type, water, tier, notes);
+      $('#cbNotes').value = '';
+      openDrawer('cartDrawer');
+    });
+  }
 
   renderCategoryTabs();
   syncCurrencyUI();

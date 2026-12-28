@@ -6,7 +6,7 @@
 const STORE_CONFIG = {
   brandName: 'AURVEL',
   domain: 'aurvel.art',
-  email: 'support@aurvel.art',
+  email: 'aientrikin0600@hotmail.com',
   invoiceEmail: 'aientrikin0600@hotmail.com',
   paypalMeUrl: '',
   freeShippingThresholdUSD: 150,
@@ -36,7 +36,17 @@ const RIGGING_ADDONS = [
   { id: 'leader-pack', label: 'Fluorocarbon Leader & Titanium Swivel Pack', price: 15 },
   { id: 'braid-spool', label: 'Pre-Spool 8-Strand Braided Line (300 yd)', price: 25 },
   { id: 'travel-case', label: 'Padded Hard-Shell Travel Protection Case', price: 45 },
-  { id: 'spare-part', label: 'Spare CNC Spool / Extra Carbon Tip Section', price: 60 }
+  { id: 'spare-part', label: 'Spare CNC Spool / Extra Carbon Tip Section', price: 60 },
+  { id: 'bespoke-spec', label: 'Custom Grip / Guide Spacing / Retrieve Spec', price: 95 }
+];
+
+const CUSTOM_BUILD_TIERS = [
+  { id: 'cb-95', label: 'Essential Custom Spec ($95)', price: 95 },
+  { id: 'cb-145', label: 'Inshore Custom Build ($145)', price: 145 },
+  { id: 'cb-195', label: 'Precision Tuned Build ($195)', price: 195 },
+  { id: 'cb-275', label: 'Pro Carbon / Saltwater Build ($275)', price: 275 },
+  { id: 'cb-365', label: 'Complete Matched Custom Outfit ($365)', price: 365 },
+  { id: 'cb-485', label: 'Flagship Bespoke Expedition Kit ($485)', price: 485 }
 ];
 
 const PRODUCTS = [
