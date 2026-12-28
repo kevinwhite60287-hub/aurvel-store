@@ -287,7 +287,7 @@ function renderPdp(productId, variantIdx) {
       <div>
         <div class="pdp-sku-row">
           <span>SKU: ${p.sku}</span>
-          <span class="stock-pill">In Stock · Ships US &amp; EU</span>
+          <span class="stock-pill">Available · International Tracked Shipping</span>
         </div>
         <h2 id="pdpTitle" class="pdp-title">${p.name}</h2>
         <div class="pdp-price-row">
@@ -476,7 +476,7 @@ function renderCart() {
   const pct = Math.min(100, (totals.subtotal / STORE_CONFIG.freeShippingThresholdUSD) * 100);
   const rem = Math.max(0, STORE_CONFIG.freeShippingThresholdUSD - totals.subtotal);
   $('#shippingBar').innerHTML = `
-    <div>${totals.subtotal >= STORE_CONFIG.freeShippingThresholdUSD ? `<strong style="color:var(--kelp);">Unlocked: Free US &amp; EU Express Shipping</strong>` : `Add ${fmtPrice(rem)} more for Free US &amp; EU Express Shipping`}</div>
+    <div>${totals.subtotal >= STORE_CONFIG.freeShippingThresholdUSD ? `<strong style="color:var(--kelp);">Unlocked: Free International Tracked Shipping</strong>` : `Add ${fmtPrice(rem)} more for Free International Tracked Shipping`}</div>
     <div class="shipping-track"><div class="shipping-fill" style="width:${pct}%;"></div></div>
   `;
 
@@ -643,7 +643,7 @@ function openCheckout() {
 
   $('#checkoutContent').innerHTML = `
     <div class="checkout-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
-      <strong>Official PayPal Checkout</strong> — Click <strong>Pay with PayPal</strong> to complete payment directly on PayPal's official page with your exact total pre-filled, and send your shipping details to <strong>${billingEmail}</strong> so we can dispatch your order.
+      <strong>Direct PayPal Payment to Seller (Li Shaopeng)</strong> — aurvel.art is operated by an independent individual seller. Click <strong>Pay via PayPal</strong> to pay directly to <strong>Li Shaopeng (paypal.me/lishaopeng600)</strong> on PayPal's official site, and email your shipping address to <strong>${billingEmail}</strong> for dispatch and tracking.
     </div>
     <form id="checkoutForm" class="checkout-grid">
       <div>
@@ -724,7 +724,7 @@ function openCheckout() {
             Email Shipping Details to ${billingEmail}
           </button>
           <p style="font-size:0.76rem;color:var(--ink-muted);margin-top:10px;line-height:1.45;">
-            Opens PayPal's official checkout (${STORE_CONFIG.paypalMeUrl.replace('https://', '')}) with ${convertedTotal} ${state.currency} pre-filled. Please include your name or reference in the PayPal note.
+            Opens PayPal's direct payment page for individual seller <strong>Li Shaopeng</strong> (${STORE_CONFIG.paypalMeUrl.replace('https://', '')}) with ${convertedTotal} ${state.currency} pre-filled. Please add your name in the PayPal note.
           </p>
         </div>
       </div>

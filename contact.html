@@ -9,13 +9,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="stylesheet" href="styles.css?v=20261228f" />
+  <link rel="stylesheet" href="styles.css?v=20261228g" />
 </head>
 <body>
   <div class="utility-bar">
     <div class="container utility-inner">
       <div class="utility-promo">
-        <strong>Free US &amp; EU Express Shipping Over $150</strong>
+        <strong>Free International Tracked Shipping Over $150</strong>
         <span class="hide-sm">·</span>
         <span class="hide-sm">Support: aientrikin0600@hotmail.com</span>
       </div>
@@ -63,24 +63,28 @@
       <div class="container contact-grid">
         <div class="info-card">
           <div class="info-row">
-            <div class="info-row-label">Customer Support Email</div>
+            <div class="info-row-label">Seller / Store Operator</div>
+            <div class="info-row-val">Li Shaopeng (Independent Individual Seller)</div>
+          </div>
+          <div class="info-row">
+            <div class="info-row-label">Direct Contact Email</div>
             <div class="info-row-val"><a href="mailto:aientrikin0600@hotmail.com" style="text-decoration:underline;">aientrikin0600@hotmail.com</a></div>
+          </div>
+          <div class="info-row">
+            <div class="info-row-label">PayPal Payment Account</div>
+            <div class="info-row-val mono"><a href="https://paypal.me/lishaopeng600" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">paypal.me/lishaopeng600</a> (Li Shaopeng)</div>
           </div>
           <div class="info-row">
             <div class="info-row-label">Official Website</div>
             <div class="info-row-val mono">https://aurvel.art</div>
           </div>
           <div class="info-row">
-            <div class="info-row-label">Support Hours</div>
-            <div class="info-row-val">Monday – Friday, 9:00 AM – 6:00 PM (EST)</div>
+            <div class="info-row-label">Response Time</div>
+            <div class="info-row-val">Within 24 hours (Mon – Sat)</div>
           </div>
           <div class="info-row">
-            <div class="info-row-label">Average Response Time</div>
-            <div class="info-row-val">Within 24 business hours</div>
-          </div>
-          <div class="info-row">
-            <div class="info-row-label">Regions Served</div>
-            <div class="info-row-val">United States, Canada, United Kingdom &amp; European Union</div>
+            <div class="info-row-label">International Shipping</div>
+            <div class="info-row-val">United States, Canada, UK, European Union &amp; Worldwide</div>
           </div>
         </div>
 
@@ -141,7 +145,7 @@
               <span class="brand-sub">aurvel.art · aientrikin0600@hotmail.com</span>
             </span>
           </a>
-          <p class="footer-brand-desc">Independent angling gear studio supplying precision fishing hardware across North America and Europe.</p>
+          <p class="footer-brand-desc">Independent online fishing gear shop operated by individual seller Li Shaopeng (aurvel.art).</p>
         </div>
 
         <div>
@@ -172,7 +176,7 @@
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 AURVEL (aurvel.art). All rights reserved.</span>
+        <span>© 2026 AURVEL (aurvel.art) · Operated independently by Li Shaopeng.</span>
         <div class="payment-badges">
           <span class="pay-tag">PAYPAL</span>
         </div>
@@ -183,7 +187,14 @@
   <script>
     document.getElementById('contactForm').addEventListener('submit', function (e) {
       e.preventDefault();
-      this.reset();
+      var name = document.getElementById('cName').value;
+      var email = document.getElementById('cEmail').value;
+      var topic = document.getElementById('cTopic').value;
+      var order = document.getElementById('cOrder').value;
+      var msg = document.getElementById('cMsg').value;
+      var subject = encodeURIComponent('[aurvel.art] ' + topic + (order ? ' (' + order + ')' : '') + ' — ' + name);
+      var body = encodeURIComponent('Name: ' + name + '\nEmail: ' + email + (order ? '\nOrder Ref: ' + order : '') + '\n\nMessage:\n' + msg);
+      window.location.href = 'mailto:aientrikin0600@hotmail.com?subject=' + subject + '&body=' + body;
       document.getElementById('contactSuccess').style.display = 'block';
     });
   </script>
