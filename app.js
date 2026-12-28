@@ -109,7 +109,6 @@ function getFilteredProducts() {
 
   if (state.sort === 'price-asc') list.sort((a, b) => a.price - b.price);
   else if (state.sort === 'price-desc') list.sort((a, b) => b.price - a.price);
-  else if (state.sort === 'rating') list.sort((a, b) => b.rating - a.rating || b.reviews - a.reviews);
 
   return list;
 }
@@ -291,11 +290,6 @@ function renderPdp(productId, variantIdx) {
           <span class="stock-pill">In Stock · Ships US &amp; EU</span>
         </div>
         <h2 id="pdpTitle" class="pdp-title">${p.name}</h2>
-        <div class="pdp-rating">
-          <span style="color:var(--accent);">★</span>
-          <span>${p.rating.toFixed(1)}</span>
-          <span style="color:var(--ink-muted);">(${p.reviews} verified reviews)</span>
-        </div>
         <div class="pdp-price-row">
           <span class="pdp-price">${fmtPrice(unitPrice)}</span>
           ${p.compareAt ? `<span class="price-compare" style="font-size:1rem;">${fmtPrice(p.compareAt + (variant ? variant.priceDelta : 0) + addonsTotal)}</span>` : ''}
@@ -634,7 +628,7 @@ function renderWishlist() {
   body.querySelectorAll('[data-wish-del]').forEach((b) => b.addEventListener('click', () => toggleWishlist(b.dataset.wishDel)));
 }
 
-// Order Request & Official PayPal Invoice Checkout
+// Direct Official PayPal Checkout & Order Email
 function openCheckout() {
   const totals = getCartTotals();
   if (!state.cart.length) {
@@ -643,29 +637,29 @@ function openCheckout() {
   }
 
   const billingEmail = STORE_CONFIG.invoiceEmail || STORE_CONFIG.email;
-  const paypalLinkHtml = STORE_CONFIG.paypalMeUrl
-    ? `<a href="${STORE_CONFIG.paypalMeUrl}/${(totals.total * getCurrency().rate).toFixed(2)}${state.currency}" target="_blank" rel="noopener" class="btn btn-navy" style="width:100%;margin-top:10px;">Pay Directly via Official PayPal</a>`
-    : '';
+  const cur = getCurrency();
+  const convertedTotal = (totals.total * cur.rate).toFixed(2);
+  const paypalPayUrl = `${STORE_CONFIG.paypalMeUrl}/${convertedTotal}${state.currency}`;
 
   $('#checkoutContent').innerHTML = `
     <div class="checkout-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
-      <strong>Official PayPal Invoice Checkout</strong> — Submit your shipping details below and our billing team will email an official PayPal payment invoice from <strong>${billingEmail}</strong> within 24 hours.
+      <strong>Official PayPal Checkout</strong> — Click <strong>Pay with PayPal</strong> to complete payment directly on PayPal's official page with your exact total pre-filled, and send your shipping details to <strong>${billingEmail}</strong> so we can dispatch your order.
     </div>
     <form id="checkoutForm" class="checkout-grid">
       <div>
         <h3 class="form-section-title">Shipping Address (US &amp; Europe)</h3>
         <div class="form-grid">
           <div class="form-field">
-            <label>Full Name</label>
-            <input type="text" required placeholder="Alex Morgan" />
+            <label for="coName">Full Name</label>
+            <input id="coName" type="text" required placeholder="Alex Morgan" />
           </div>
           <div class="form-field">
-            <label>Email (for Invoice &amp; Tracking)</label>
-            <input type="email" required placeholder="you@domain.com" />
+            <label for="coEmail">Email (for Tracking Updates)</label>
+            <input id="coEmail" type="email" required placeholder="you@domain.com" />
           </div>
           <div class="form-field full">
-            <label>Country / Region</label>
-            <select>
+            <label for="coCountry">Country / Region</label>
+            <select id="coCountry">
               <option>United States</option>
               <option>United Kingdom</option>
               <option>Germany</option>
@@ -676,23 +670,16 @@ function openCheckout() {
             </select>
           </div>
           <div class="form-field full">
-            <label>Street Address</label>
-            <input type="text" required placeholder="Street address, apartment or suite" />
+            <label for="coAddr">Street Address</label>
+            <input id="coAddr" type="text" required placeholder="Street address, apartment or suite" />
           </div>
           <div class="form-field">
-            <label>City</label>
-            <input type="text" required placeholder="City / State" />
+            <label for="coCity">City</label>
+            <input id="coCity" type="text" required placeholder="City / State" />
           </div>
           <div class="form-field">
-            <label>Postal / ZIP Code</label>
-            <input type="text" required placeholder="Postal / ZIP Code" />
-          </div>
-          <div class="form-field full">
-            <label>Preferred Payment Method</label>
-            <select>
-              <option>Official PayPal Invoice (PayPal Balance / Visa / Mastercard)</option>
-              <option>Bank Wire / SEPA Transfer (EU Orders)</option>
-            </select>
+            <label for="coZip">Postal / ZIP Code</label>
+            <input id="coZip" type="text" required placeholder="Postal / ZIP Code" />
           </div>
         </div>
       </div>
@@ -730,8 +717,15 @@ function openCheckout() {
             <span>Total (${state.currency})</span>
             <span class="mono">${fmtPrice(totals.total)}</span>
           </div>
-          <button class="btn btn-primary" style="width:100%;" type="submit">Request Official PayPal Invoice — ${fmtPrice(totals.total)}</button>
-          ${paypalLinkHtml}
+          <a id="directPaypalBtn" href="${paypalPayUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:100%;">
+            Pay ${fmtPrice(totals.total)} via Official PayPal →
+          </a>
+          <button class="btn btn-outline-dark" style="width:100%;margin-top:10px;" type="submit">
+            Email Shipping Details to ${billingEmail}
+          </button>
+          <p style="font-size:0.76rem;color:var(--ink-muted);margin-top:10px;line-height:1.45;">
+            Opens PayPal's official checkout (${STORE_CONFIG.paypalMeUrl.replace('https://', '')}) with ${convertedTotal} ${state.currency} pre-filled. Please include your name or reference in the PayPal note.
+          </p>
         </div>
       </div>
     </form>
@@ -739,25 +733,27 @@ function openCheckout() {
 
   $('#checkoutForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const orderNum = `AUR-${Math.floor(100000 + Math.random() * 900000)}`;
-    const paidAmount = fmtPrice(totals.total);
-    state.cart = [];
-    state.promoCode = '';
-    persist();
-    renderCart();
-
-    $('#checkoutContent').innerHTML = `
-      <div class="order-success-box">
-        <div class="success-check" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-        </div>
-        <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">Invoice Request Received</h3>
-        <p class="mono" style="font-size:0.88rem;color:var(--ink-muted);margin-bottom:14px;">Reference #${orderNum} · ${paidAmount} (${state.currency})</p>
-        <p style="font-size:0.94rem;color:var(--ink-secondary);margin-bottom:26px;">Thank you for ordering from <strong>aurvel.art</strong>. We will send your official PayPal payment invoice from <strong>${billingEmail}</strong> within 24 hours.</p>
-        <button id="orderDoneBtn" class="btn btn-navy" type="button">Continue Shopping</button>
-      </div>
-    `;
-    $('#orderDoneBtn').addEventListener('click', closeAllOverlays);
+    const orderLines = state.cart.map((item) => {
+      const p = item.productId ? PRODUCTS.find((x) => x.id === item.productId) : null;
+      const name = p ? p.name : item.customTitle;
+      return `- ${name} (${item.variantLabel}) x${item.qty}: ${fmtPrice(item.unitPrice * item.qty)}`;
+    }).join('\n');
+    const body = [
+      `Order from aurvel.art`,
+      ``,
+      `Customer: ${$('#coName').value}`,
+      `Email: ${$('#coEmail').value}`,
+      `Shipping Address: ${$('#coAddr').value}, ${$('#coCity').value} ${$('#coZip').value}, ${$('#coCountry').value}`,
+      ``,
+      `Items:`,
+      orderLines,
+      ``,
+      `Total: ${fmtPrice(totals.total)} (${state.currency})`,
+      `PayPal Payment Link: ${paypalPayUrl}`
+    ].join('\n');
+    const subject = encodeURIComponent(`AURVEL Order — ${$('#coName').value} (${fmtPrice(totals.total)})`);
+    window.location.href = `mailto:${billingEmail}?subject=${subject}&body=${encodeURIComponent(body)}`;
+    showToast(`Opening email to ${billingEmail} with your order details.`);
   });
 
   openModal('checkoutModal');
