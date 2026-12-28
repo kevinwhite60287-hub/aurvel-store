@@ -1,7 +1,6 @@
 /* ==========================================================================
-   AURVEL (aurvel.art) — Unbranded Private-Label Angling Gear Catalog
-   Price range: $110.00 – $469.00 USD (aligned with US & European market tiers)
-   Zero third-party logos or trademarks — 100% AURVEL house line.
+   AURVEL (aurvel.art) — Precision Angling Gear Catalog
+   Price range: $90.00 – $539.00 USD (+ optional rigging & accessories)
    ========================================================================== */
 
 const STORE_CONFIG = {
