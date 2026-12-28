@@ -15,7 +15,8 @@ const state = {
   wishlist: JSON.parse(localStorage.getItem('aurvel_wish_v2') || '[]'),
   promoCode: localStorage.getItem('aurvel_promo') || '',
   activePdpId: null,
-  activeVariantIdx: 0
+  activeVariantIdx: 0,
+  activeAddonIds: []
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -72,9 +73,9 @@ function getFilteredProducts() {
       if (state.water === 'saltwater' && p.water === 'freshwater') return false;
       if (state.water === 'freshwater' && p.water === 'saltwater') return false;
     }
-    if (state.priceRange === '100-200' && (p.price < 100 || p.price > 200)) return false;
+    if (state.priceRange === '90-200' && (p.price < 90 || p.price > 200)) return false;
     if (state.priceRange === '200-300' && (p.price < 200 || p.price > 300)) return false;
-    if (state.priceRange === '300-500' && (p.price < 300 || p.price > 500)) return false;
+    if (state.priceRange === '300-550' && (p.price < 300 || p.price > 550)) return false;
 
     if (state.search.trim()) {
       const q = state.search.trim().toLowerCase();
@@ -172,8 +173,8 @@ function renderProducts() {
     btn.addEventListener('click', () => {
       const p = PRODUCTS.find((item) => item.id === btn.dataset.quickAdd);
       if (p) {
-        addToCart(p.id, 0, 1);
-        showToast(`Added to bag: ${p.name}`);
+        addToCart(p.id, 0, 1, []);
+        openDrawer('cartDrawer');
       }
     });
   });
@@ -242,6 +243,7 @@ function renderRigs() {
 function openPdp(productId) {
   state.activePdpId = productId;
   state.activeVariantIdx = 0;
+  state.activeAddonIds = [];
   renderPdp(productId, 0);
   openModal('pdpModal');
 }
@@ -250,7 +252,9 @@ function renderPdp(productId, variantIdx) {
   const p = PRODUCTS.find((item) => item.id === productId);
   if (!p) return;
   const variant = p.variants[variantIdx] || p.variants[0];
-  const unitPrice = p.price + (variant ? variant.priceDelta : 0);
+  const selectedAddons = RIGGING_ADDONS.filter((a) => state.activeAddonIds.includes(a.id));
+  const addonsTotal = selectedAddons.reduce((s, a) => s + a.price, 0);
+  const unitPrice = p.price + (variant ? variant.priceDelta : 0) + addonsTotal;
 
   $('#pdpHeaderBrand').textContent = `AURVEL · ${p.series} · ${p.sku}`;
   $('#pdpContent').innerHTML = `
@@ -271,18 +275,36 @@ function renderPdp(productId, variantIdx) {
         </div>
         <div class="pdp-price-row">
           <span class="pdp-price">${fmtPrice(unitPrice)}</span>
-          ${p.compareAt ? `<span class="price-compare" style="font-size:1rem;">${fmtPrice(p.compareAt + (variant ? variant.priceDelta : 0))}</span>` : ''}
+          ${p.compareAt ? `<span class="price-compare" style="font-size:1rem;">${fmtPrice(p.compareAt + (variant ? variant.priceDelta : 0) + addonsTotal)}</span>` : ''}
         </div>
         <p class="pdp-desc">${p.desc}</p>
 
         <div class="variant-section">
-          <span class="variant-label">Select Size / Specification</span>
+          <span class="variant-label">1. Select Size / Specification</span>
           <div class="variant-options">
             ${p.variants.map((v, i) => `
               <button type="button" class="variant-btn ${i === variantIdx ? 'active' : ''}" data-var-idx="${i}">
                 ${v.label}${v.priceDelta > 0 ? ` (+${fmtWhole(v.priceDelta)})` : v.priceDelta < 0 ? ` (-${fmtWhole(Math.abs(v.priceDelta))})` : ''}
               </button>
             `).join('')}
+          </div>
+        </div>
+
+        <div class="variant-section">
+          <span class="variant-label">2. Optional Rigging &amp; Accessory Add-Ons</span>
+          <div class="addons-list">
+            ${RIGGING_ADDONS.map((a) => {
+              const checked = state.activeAddonIds.includes(a.id);
+              return `
+                <label class="addon-row ${checked ? 'active' : ''}">
+                  <span class="addon-row-left">
+                    <input type="checkbox" data-addon-id="${a.id}" ${checked ? 'checked' : ''} />
+                    <span>${a.label}</span>
+                  </span>
+                  <span class="mono" style="color:var(--ink-secondary);font-size:0.8rem;">+${fmtWhole(a.price)}</span>
+                </label>
+              `;
+            }).join('')}
           </div>
         </div>
 
@@ -320,25 +342,41 @@ function renderPdp(productId, variantIdx) {
     });
   });
 
+  $('#pdpContent').querySelectorAll('[data-addon-id]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const id = cb.dataset.addonId;
+      if (cb.checked) {
+        if (!state.activeAddonIds.includes(id)) state.activeAddonIds.push(id);
+      } else {
+        state.activeAddonIds = state.activeAddonIds.filter((x) => x !== id);
+      }
+      renderPdp(productId, state.activeVariantIdx);
+    });
+  });
+
   $('#pdpAddBtn').addEventListener('click', () => {
-    addToCart(p.id, state.activeVariantIdx, 1);
+    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds]);
     closeAllOverlays();
     openDrawer('cartDrawer');
   });
 
   $('#pdpBuyBtn').addEventListener('click', () => {
-    addToCart(p.id, state.activeVariantIdx, 1);
+    addToCart(p.id, state.activeVariantIdx, 1, [...state.activeAddonIds]);
     closeAllOverlays();
     openCheckout();
   });
 }
 
 // Cart Management
-function addToCart(productId, variantIdx = 0, qty = 1) {
+function addToCart(productId, variantIdx = 0, qty = 1, addonIds = []) {
   const p = PRODUCTS.find((item) => item.id === productId);
   if (!p) return;
   const variant = p.variants[variantIdx] || p.variants[0];
-  const key = `${productId}__${variant.label}`;
+  const addons = RIGGING_ADDONS.filter((a) => addonIds.includes(a.id));
+  const addonsTotal = addons.reduce((s, a) => s + a.price, 0);
+  const addonSummary = addons.length ? ` + ${addons.map((a) => a.label.split(' ')[0] + ' ' + (a.label.split(' ')[1] || '')).join(', ')}` : '';
+  const sortedIds = [...addonIds].sort().join(',');
+  const key = `${productId}__${variant.label}__${sortedIds}`;
   const existing = state.cart.find((item) => item.key === key);
   if (existing) {
     existing.qty += qty;
@@ -346,8 +384,8 @@ function addToCart(productId, variantIdx = 0, qty = 1) {
     state.cart.push({
       key,
       productId,
-      variantLabel: variant.label,
-      unitPrice: p.price + variant.priceDelta,
+      variantLabel: `${variant.label}${addonSummary}`,
+      unitPrice: p.price + variant.priceDelta + addonsTotal,
       qty
     });
   }
@@ -542,9 +580,14 @@ function openCheckout() {
     return;
   }
 
+  const billingEmail = STORE_CONFIG.invoiceEmail || STORE_CONFIG.email;
+  const paypalLinkHtml = STORE_CONFIG.paypalMeUrl
+    ? `<a href="${STORE_CONFIG.paypalMeUrl}/${(totals.total * getCurrency().rate).toFixed(2)}${state.currency}" target="_blank" rel="noopener" class="btn btn-navy" style="width:100%;margin-top:10px;">Pay Directly via Official PayPal</a>`
+    : '';
+
   $('#checkoutContent').innerHTML = `
     <div class="demo-notice" style="background:var(--bg-surface);border-color:var(--border-hairline);color:var(--ink-secondary);">
-      <strong>Direct PayPal Invoice Checkout</strong> — Submit your shipping details below and our team will email an official PayPal / Card payment invoice from <strong>support@aurvel.art</strong> within 24 hours. No card details are collected on this page.
+      <strong>Official PayPal Invoice Checkout</strong> — Submit your shipping details below and our billing team will email an official PayPal payment invoice from <strong>${billingEmail}</strong> within 24 hours.
     </div>
     <form id="checkoutForm" class="checkout-grid">
       <div>
@@ -624,7 +667,8 @@ function openCheckout() {
             <span>Total (${state.currency})</span>
             <span class="mono">${fmtPrice(totals.total)}</span>
           </div>
-          <button class="btn btn-primary" style="width:100%;" type="submit">Request Invoice — ${fmtPrice(totals.total)}</button>
+          <button class="btn btn-primary" style="width:100%;" type="submit">Request Official PayPal Invoice — ${fmtPrice(totals.total)}</button>
+          ${paypalLinkHtml}
         </div>
       </div>
     </form>
@@ -646,7 +690,7 @@ function openCheckout() {
         </div>
         <h3 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:8px;">Invoice Request Received</h3>
         <p class="mono" style="font-size:0.88rem;color:var(--ink-muted);margin-bottom:14px;">Reference #${orderNum} · ${paidAmount} (${state.currency})</p>
-        <p style="font-size:0.94rem;color:var(--ink-secondary);margin-bottom:26px;">Thank you for ordering from <strong>aurvel.art</strong>. Our team will send your official PayPal payment invoice and shipping confirmation from <strong>support@aurvel.art</strong> within 24 hours.</p>
+        <p style="font-size:0.94rem;color:var(--ink-secondary);margin-bottom:26px;">Thank you for ordering from <strong>aurvel.art</strong>. We will send your official PayPal payment invoice from <strong>${billingEmail}</strong> within 24 hours.</p>
         <button id="orderDoneBtn" class="btn btn-navy" type="button">Continue Shopping</button>
       </div>
     `;

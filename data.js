@@ -8,6 +8,8 @@ const STORE_CONFIG = {
   brandName: 'AURVEL',
   domain: 'aurvel.art',
   email: 'support@aurvel.art',
+  invoiceEmail: 'aientrikin0600@hotmail.com',
+  paypalMeUrl: '',
   freeShippingThresholdUSD: 150,
   standardShippingUSD: 14.95,
   currencies: {
@@ -30,6 +32,14 @@ const CATEGORIES = [
   { id: 'packs', label: 'Gear Cases' }
 ];
 
+const RIGGING_ADDONS = [
+  { id: 'tune-balance', label: 'Pre-Delivery Balance & Drag Calibration', price: 10 },
+  { id: 'leader-pack', label: 'Fluorocarbon Leader & Titanium Swivel Pack', price: 15 },
+  { id: 'braid-spool', label: 'Pre-Spool 8-Strand Braided Line (300 yd)', price: 25 },
+  { id: 'travel-case', label: 'Padded Hard-Shell Travel Protection Case', price: 45 },
+  { id: 'spare-part', label: 'Spare CNC Spool / Extra Carbon Tip Section', price: 60 }
+];
+
 const PRODUCTS = [
   {
     id: 'aurvel-coastline-rod-71',
@@ -37,19 +47,19 @@ const PRODUCTS = [
     series: 'Carbon Series',
     category: 'rods',
     water: 'freshwater',
-    price: 110.00,
-    compareAt: 135.00,
+    price: 90.00,
+    compareAt: 115.00,
     rating: 4.8,
     reviews: 128,
     badge: 'Best Value',
     image: 'assets/aurvel-rod-71.jpg',
-    name: 'AURVEL Coastline 7\'1" Carbon Casting Rod',
+    name: 'AURVEL Coastline Carbon Casting Rod',
     tagline: 'High-Modulus 36T Carbon Blank · Split Cork Grip · Fast Action',
     desc: 'Designed for crisp lure presentation and dependable hooksets. Built on a lightweight 36T carbon blank with an ergonomic split cork-and-EVA grip and corrosion-resistant ceramic line guides.',
     variants: [
-      { label: '6\'10" Medium Fast', priceDelta: -20 },
-      { label: '7\'1" Medium-Heavy Fast', priceDelta: 0 },
-      { label: '7\'4" Heavy Fast', priceDelta: 15 }
+      { label: '6\'6" Light Fast', priceDelta: 0 },
+      { label: '7\'1" Medium-Heavy Fast', priceDelta: 20 },
+      { label: '7\'4" Heavy Fast', priceDelta: 35 }
     ],
     specs: [
       { key: 'Blank Material', val: '36T High-Modulus Carbon' },
@@ -76,7 +86,7 @@ const PRODUCTS = [
     tagline: 'One-Piece CNC Aluminum Frame · 26 lb Carbon Drag · 6.2:1',
     desc: 'A screwless one-piece anodized aluminum body eliminates flex under load while sealing internal precision-cut gears against coastal spray, sand, and heavy inshore runs.',
     variants: [
-      { label: '3000S Inshore', priceDelta: -10 },
+      { label: '3000S Inshore', priceDelta: -15 },
       { label: '4000D All-Round', priceDelta: 0 },
       { label: '6000H Surf / Boat', priceDelta: 25 }
     ],
@@ -163,7 +173,8 @@ const PRODUCTS = [
     desc: 'Read clear fish arches, drop-offs, and submerged structure in 7 high-contrast color palettes. Ships complete with dual-beam transom transducer, tilt bracket, and live contour depth logging.',
     variants: [
       { label: '5" Standard Transducer Kit', priceDelta: 0 },
-      { label: '5" Portable Kayak Bundle', priceDelta: 45 }
+      { label: '5" Portable Kayak Bundle', priceDelta: 45 },
+      { label: '7" Pro Dual-Scan Bundle', priceDelta: 135 }
     ],
     specs: [
       { key: 'Display', val: '5" High-Contrast WVGA (800×480)' },
@@ -250,7 +261,8 @@ const PRODUCTS = [
     variants: [
       { label: '3500 Inshore (30 lb Drag)', priceDelta: -20 },
       { label: '4500 Offshore (30 lb Drag)', priceDelta: 0 },
-      { label: '6500 Big Game (40 lb Drag)', priceDelta: 35 }
+      { label: '6500 Big Game (40 lb Drag)', priceDelta: 50 },
+      { label: '8500 Deep Sea (50 lb Drag)', priceDelta: 95 }
     ],
     specs: [
       { key: 'Sealing', val: 'IPX6 Sealed Body & Spool' },
@@ -277,9 +289,10 @@ const PRODUCTS = [
     tagline: '4-Piece Graphite Rod · Large-Arbor Reel · Pre-Spooled + Tube',
     desc: 'Water-ready directly out of its Cordura travel tube. Balances a medium-fast 4-piece 9-foot 5-weight graphite rod with a CNC-machined large-arbor fly reel pre-loaded with floating fly line and backing.',
     variants: [
-      { label: '8\'6" 4-Wt (Small Stream)', priceDelta: -10 },
+      { label: '8\'6" 4-Wt (Small Stream)', priceDelta: -20 },
       { label: '9\'0" 5-Wt (All-Water Trout)', priceDelta: 0 },
-      { label: '9\'0" 8-Wt (Coastal Flats)', priceDelta: 20 }
+      { label: '9\'0" 8-Wt (Coastal Flats)', priceDelta: 40 },
+      { label: '9\'0" 10-Wt (Offshore Salt)', priceDelta: 70 }
     ],
     specs: [
       { key: 'Rod Spec', val: '9\'0" 5-Weight (4-Piece Travel)' },

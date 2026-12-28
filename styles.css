@@ -1723,6 +1723,47 @@ a {
   color: var(--ink-on-dark);
 }
 
+.addons-list {
+  display: grid;
+  gap: 8px;
+}
+
+.addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-canvas);
+  cursor: pointer;
+  font-size: 0.86rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.addon-row:hover {
+  border-color: var(--border-strong);
+}
+
+.addon-row.active {
+  border-color: var(--bg-navy);
+  background-color: var(--bg-surface);
+}
+
+.addon-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.addon-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--bg-navy);
+  cursor: pointer;
+}
+
 .pdp-actions {
   display: flex;
   gap: 12px;
